@@ -93,7 +93,7 @@ async def create_fan_message(message_data: FanMessageCreate):
             "is_read": False
         }
         
-        result = await db.fan_messages.insert_one(message_dict)
+        await db.fan_messages.insert_one(message_dict)
         
         return {
             "success": True,

@@ -2,6 +2,10 @@ import React, { useState } from 'react';
 import { Twitter, Instagram, Facebook, Send } from 'lucide-react';
 import { socialLinks } from '../mock';
 import { useToast } from '../hooks/use-toast';
+import axios from 'axios';
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
 
 const FanZone = ({ darkMode, translations, language }) => {
   const [formData, setFormData] = useState({
@@ -24,16 +28,30 @@ const FanZone = ({ darkMode, translations, language }) => {
     e.preventDefault();
     setIsSubmitting(true);
 
-    // Mock submission - will be replaced with backend API
-    setTimeout(() => {
-      console.log('Fan message submitted:', formData);
+    try {
+      const response = await axios.post(`${API}/fan-messages`, formData);
+      
+      if (response.data.success) {
+        toast({
+          title: language === 'en' ? "Message Sent!" : "संदेश भेजा गया!",
+          description: language === 'en' 
+            ? "Thank you for your support! Your message has been received." 
+            : "आपके समर्थन के लिए धन्यवाद! आपका संदेश प्राप्त हो गया है।",
+        });
+        setFormData({ name: '', email: '', message: '' });
+      }
+    } catch (error) {
+      console.error('Error submitting fan message:', error);
       toast({
-        title: "Message Sent!",
-        description: "Thank you for your support! Your message has been received.",
+        title: language === 'en' ? "Error" : "त्रुटि",
+        description: language === 'en' 
+          ? "Failed to send message. Please try again." 
+          : "संदेश भेजने में विफल। कृपया पुनः प्रयास करें।",
+        variant: "destructive",
       });
-      setFormData({ name: '', email: '', message: '' });
+    } finally {
       setIsSubmitting(false);
-    }, 1000);
+    }
   };
 
   return (

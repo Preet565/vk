@@ -37,6 +37,20 @@ class StatusCheck(BaseModel):
 class StatusCheckCreate(BaseModel):
     client_name: str
 
+# Fan Message Models
+class FanMessageCreate(BaseModel):
+    name: str
+    email: EmailStr
+    message: str
+
+class FanMessage(BaseModel):
+    id: str
+    name: str
+    email: str
+    message: str
+    created_at: datetime
+    is_read: bool = False
+
 # Add your routes to the router instead of directly to app
 @api_router.get("/")
 async def root():

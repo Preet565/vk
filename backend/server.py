@@ -80,6 +80,74 @@ async def get_status_checks():
     
     return status_checks
 
+# Fan Message Routes
+@api_router.post("/fan-messages")
+async def create_fan_message(message_data: FanMessageCreate):
+    try:
+        message_dict = {
+            "id": str(uuid.uuid4()),
+            "name": message_data.name,
+            "email": message_data.email,
+            "message": message_data.message,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "is_read": False
+        }
+        
+        result = await db.fan_messages.insert_one(message_dict)
+        
+        return {
+            "success": True,
+            "message": "Message received successfully",
+            "data": {
+                "id": message_dict["id"],
+                "created_at": message_dict["created_at"]
+            }
+        }
+    except Exception as e:
+        logger.error(f"Error creating fan message: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to submit message")
+
+@api_router.get("/fan-messages")
+async def get_fan_messages():
+    try:
+        messages = await db.fan_messages.find({}, {"_id": 0}).sort("created_at", -1).to_list(1000)
+        
+        formatted_messages = []
+        for msg in messages:
+            # Convert ISO string back to datetime if needed
+            created_at = msg.get("created_at")
+            if isinstance(created_at, str):
+                created_at = datetime.fromisoformat(created_at)
+            
+            formatted_messages.append({
+                "id": msg.get("id"),
+                "name": msg.get("name"),
+                "email": msg.get("email"),
+                "message": msg.get("message"),
+                "created_at": created_at,
+                "is_read": msg.get("is_read", False)
+            })
+        
+        return {
+            "success": True,
+            "data": formatted_messages
+        }
+    except Exception as e:
+        logger.error(f"Error retrieving fan messages: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to retrieve messages")
+
+@api_router.get("/fan-messages/count")
+async def get_fan_messages_count():
+    try:
+        count = await db.fan_messages.count_documents({})
+        return {
+            "success": True,
+            "count": count
+        }
+    except Exception as e:
+        logger.error(f"Error counting fan messages: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to count messages")
+
 # Include the router in the main app
 app.include_router(api_router)
 
